@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "domainguard"
-version = "0.1.0"
+version = "0.2.0"
 description = "Lightweight domain health diagnostics"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -13,6 +13,7 @@ dependencies = []
 
 [project.scripts]
 domainguard = "domainguard:main"
+domainguard-web = "domainguard_web:main"
 
 [tool.setuptools]
-py-modules = ["domainguard"]
+py-modules = ["domainguard", "domainguard_web"]

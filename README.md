@@ -1,12 +1,28 @@
 # DomainGuard
 
-A lightweight, dependency-free Python CLI for basic domain health checks.
+**Know whether your domain is working, from your terminal or browser.**
+
+[![Tests](https://github.com/srinathnak/DomainGuard/actions/workflows/tests.yml/badge.svg)](https://github.com/srinathnak/DomainGuard/actions/workflows/tests.yml) [![Package](https://github.com/srinathnak/DomainGuard/actions/workflows/package.yml/badge.svg)](https://github.com/srinathnak/DomainGuard/actions/workflows/package.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+DomainGuard is a lightweight Python CLI and local web dashboard for domain health checks. It requires no third-party runtime Python packages.
+
+| Diagnostic | What it reports |
+| --- | --- |
+| DNS | Resolved IPv4 and IPv6 addresses |
+| TLS | Trusted certificate and expiry warning |
+| HTTPS | Response status and common security headers |
+| Email (optional) | Basic SPF and DMARC record checks |
+| Reports | JSON output for scripts and local downloads |
+
+Useful for developers, small website operators and maintainers checking their own domains.
 
 ## Quick start
 
 Requires Python 3.10 or newer.
 
 ```sh
+git clone https://github.com/srinathnak/DomainGuard.git
+cd DomainGuard
 python -m pip install .
 domainguard example.com
 domainguard example.com --json
@@ -27,12 +43,20 @@ After installing, run `domainguard-web` and open http://127.0.0.1:8765 in your b
 
 The dashboard binds only to loopback, keeps the latest report in memory, and is intended for trusted local users, not public hosting or shared servers.
 
+## Troubleshooting
+
+- DNS failure: verify the hostname and your network resolver.
+- TLS failure: check certificate expiry, hostname matching and certificate trust.
+- HTTPS failure: check whether the server accepts HTTPS and whether access requires authentication. Redirects are reported as successful responses but are not followed.
+- Email failure: check TXT records at the domain and `_dmarc` subdomain. Monitoring-only DMARC is not enforcement.
+- Dashboard port in use: try `domainguard-web --port 8766` and open the corresponding loopback URL.
+
 ## Development
 
 ```sh
 python -m unittest discover -s tests -v
 ```
 
-Contributions are welcome: reproducible bugs, documentation improvements, tests, and new DNS checks. See [CONTRIBUTING.md](CONTRIBUTING.md).
+Contributions are welcome: reproducible bugs, documentation improvements, tests, and new DNS checks. See [CONTRIBUTING.md](CONTRIBUTING.md) and the [open issues](https://github.com/srinathnak/DomainGuard/issues). See [SECURITY.md](SECURITY.md) for vulnerability reporting and [CHANGELOG.md](CHANGELOG.md) for version history.
 
 Licensed under MIT. Initial development uses AI assistance; maintainers should review changes before release.

@@ -77,7 +77,7 @@ def txt_records(name, timeout):
 
 def email_check(domain, timeout):
     spf = [r for r in txt_records(domain, timeout)
-           if re.match(r"^v=spf1(?:\\s|$)", r, re.I)]
+           if re.match(r"^v=spf1(?:\s|$)", r, re.I)]
     dmarc = [r for r in txt_records("_dmarc." + domain, timeout)
              if re.match(r"^v=DMARC1(?:;|$)", r, re.I)]
     policy = None

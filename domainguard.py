@@ -7,6 +7,8 @@ import json
 import re
 import socket
 import ssl
+import urllib.parse
+import urllib.request
 
 
 def normalize_domain(value):
@@ -44,20 +46,65 @@ def https_check(domain, timeout):
     conn = http.client.HTTPSConnection(domain, timeout=timeout)
     try:
         conn.request("GET", "/", headers={"User-Agent": "DomainGuard/0.1"})
-        status = conn.getresponse().status
-        return {"ok": 200 <= status < 400, "status": status}
+        response = conn.getresponse()
+        status = response.status
+        headers = {name: response.getheader(name) for name in (
+            "Strict-Transport-Security", "Content-Security-Policy",
+            "X-Content-Type-Options", "Referrer-Policy")}
+        return {"ok": 200 <= status < 400, "status": status,
+                "security_headers": headers,
+                "missing_headers": [k for k, v in headers.items() if not v]}
     finally:
         conn.close()
 
 
-def run_checks(domain, timeout=5):
+def txt_records(name, timeout):
+    """Query public DNS using Google's DNS-over-HTTPS JSON endpoint."""
+    query = urllib.parse.urlencode({"name": name, "type": "TXT"})
+    with urllib.request.urlopen("https://dns.google/resolve?" + query,
+                                timeout=timeout) as response:
+        data = json.load(response)
+    if data.get("Status") not in (0, 3):
+        raise ValueError("DNS query failed: " + str(data.get("Status")))
+    records = []
+    for answer in data.get("Answer", []):
+        if answer.get("type") == 16:
+            raw = answer["data"]
+            chunks = re.findall(r'"([^"]*)"', raw)
+            records.append("".join(chunks) if chunks else raw)
+    return records
+
+
+def email_check(domain, timeout):
+    spf = [r for r in txt_records(domain, timeout)
+           if re.match(r"^v=spf1(?:\\s|$)", r, re.I)]
+    dmarc = [r for r in txt_records("_dmarc." + domain, timeout)
+             if re.match(r"^v=DMARC1(?:;|$)", r, re.I)]
+    policy = None
+    if len(dmarc) == 1:
+        for tag in dmarc[0].split(";"):
+            key, sep, value = tag.strip().partition("=")
+            if sep and key.lower() == "p":
+                policy = value.strip().lower()
+    return {"ok": len(spf) == 1 and len(dmarc) == 1
+            and policy in ("none", "quarantine", "reject"),
+            "spf_records": spf, "dmarc_records": dmarc,
+            "dmarc_policy": policy,
+            "enforcement": policy in ("quarantine", "reject"),
+            "note": "Presence and basic policy checks only; not full validation."}
+
+
+def run_checks(domain, timeout=5, email=False):
     domain = normalize_domain(domain)
     checks = {}
-    for name, check in (
+    tasks = [
         ("dns", lambda: dns_check(domain)),
         ("tls", lambda: tls_check(domain, timeout)),
         ("https", lambda: https_check(domain, timeout)),
-    ):
+    ]
+    if email:
+        tasks.append(("email", lambda: email_check(domain, timeout)))
+    for name, check in tasks:
         try:
             checks[name] = check()
         except (OSError, ValueError, http.client.HTTPException) as exc:
@@ -69,6 +116,7 @@ def run_checks(domain, timeout=5):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("domain")
+    parser.add_argument("--email", action="store_true", help="Check SPF and DMARC via public DNS-over-HTTPS")
     parser.add_argument("--json", action="store_true", help="Output JSON")
     parser.add_argument("--timeout", type=float, default=5,
                         help="Socket timeout in seconds (default: 5)")
@@ -76,7 +124,7 @@ def main(argv=None):
     if not 0 < args.timeout <= 120:
         parser.error("timeout must be between 0 and 120 seconds")
     try:
-        result = run_checks(args.domain, args.timeout)
+        result = run_checks(args.domain, args.timeout, args.email)
     except (ValueError, UnicodeError) as exc:
         parser.error(str(exc))
     if args.json:

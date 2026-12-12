@@ -21,6 +21,12 @@ Only check domains you own or have permission to assess. HTTPS checks may contac
 
 HTTPS reports the presence of common security headers; missing headers are informational, not a full security assessment. The optional `--email` flag checks SPF and DMARC TXT record presence and basic DMARC policy using Google Public DNS over HTTPS. This sends the queried domain to Google and requires internet access; it does not validate SPF mechanisms, DKIM, or inherited DMARC policy. A `p=none` policy is monitoring-only. The socket timeout does not bound operating-system DNS resolution.
 
+## Local web dashboard
+
+After installing, run `domainguard-web` and open http://127.0.0.1:8765 in your browser. Enter a domain, optionally enable email checks, and download the latest report as JSON. Stop the server with Ctrl+C. Use `--port 8766` if the default port is occupied.
+
+The dashboard binds only to loopback, keeps the latest report in memory, and is intended for trusted local users, not public hosting or shared servers.
+
 ## Development
 
 ```sh

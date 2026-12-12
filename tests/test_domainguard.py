@@ -30,6 +30,26 @@ class DomainTests(unittest.TestCase):
         self.assertFalse(result["ok"])
         self.assertEqual(result["checks"]["dns"]["error"], "DNS error")
 
+    @patch("domainguard.txt_records", side_effect=[["v=spf1 -all"], ["v=DMARC1; p=reject"]])
+    def test_email_enforced(self, lookup):
+        result = domainguard.email_check("example.com", 5)
+        self.assertTrue(result["ok"])
+        self.assertTrue(result["enforcement"])
+
+    @patch("domainguard.txt_records", side_effect=[["v=spf1 -all"], ["v=DMARC1; p=none"]])
+    def test_email_monitoring(self, lookup):
+        result = domainguard.email_check("example.com", 5)
+        self.assertTrue(result["ok"])
+        self.assertFalse(result["enforcement"])
+
+    @patch("domainguard.txt_records", side_effect=[[], []])
+    def test_email_missing(self, lookup):
+        self.assertFalse(domainguard.email_check("example.com", 5)["ok"])
+
+    @patch("domainguard.txt_records", side_effect=[["v=spf1 -all", "v=spf1 ~all"], ["v=DMARC1; p=reject"]])
+    def test_duplicate_spf(self, lookup):
+        self.assertFalse(domainguard.email_check("example.com", 5)["ok"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -11,6 +11,11 @@ requires-python = ">=3.10"
 license = {text = "MIT"}
 dependencies = []
 
+[project.urls]
+Homepage = "https://github.com/srinathnak/DomainGuard"
+Issues = "https://github.com/srinathnak/DomainGuard/issues"
+Changelog = "https://github.com/srinathnak/DomainGuard/blob/main/CHANGELOG.md"
+
 [project.scripts]
 domainguard = "domainguard:main"
 domainguard-web = "domainguard_web:main"
